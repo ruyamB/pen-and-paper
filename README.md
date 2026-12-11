@@ -98,7 +98,7 @@ The pipeline also enforces craft, so cheap videos aren't lazy ones.
 Requirements: Python 3.11, Node 18+, ffmpeg built with libass, and Google Chrome.
 
 ```bash
-git clone https://github.com/<you>/pen-and-paper ~/.claude/skills/pen-and-paper
+git clone https://github.com/ruyamB/pen-and-paper ~/.claude/skills/pen-and-paper
 cd ~/.claude/skills/pen-and-paper
 pip install -r scripts/requirements.txt
 cd renderer && npm install && cd ..
