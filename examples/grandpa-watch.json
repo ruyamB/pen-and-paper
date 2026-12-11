@@ -1,0 +1,20 @@
+{"title":"Grandpa's Watch","slug":"grandpa-watch","genre":"sad","device":["chekhov","callback"],
+ "hook":"why does a broken watch make him cry?","payoff":13,
+ "plants":[{"plant":3,"payoff":13,"what":"the watch stopped at 4:10"},{"plant":5,"payoff":12,"what":"he always says ten more minutes"}],
+ "caption":"My grandpa's watch was broken for eleven years. He never fixed it. Now I know why.","hashtags":["#story","#grandpa","#sad","#family"],
+ "shots":[
+  {"who":"kid","line":"My grandpa wore a broken watch for eleven years.","set":"apartment","time":"sunset","cast":["grandpa:sit@left","kid:stare@right"],"shot":"close","on":"grandpa","cam":"push_in"},
+  {"who":"narrator","line":"Every Sunday, I asked him why.","cast":["grandpa:idle@left","kid:talk@right"],"shot":"medium","cam":"static"},
+  {"who":"narrator","line":"The hands never moved. Ten past four, forever.","cast":["grandpa:stare"],"shot":"close","cam":"push_in","fx":["pop:4:10"]},
+  {"who":"grandpa","line":"It keeps better time than you think.","cast":["grandpa:smile@left","kid:shrug@right"],"shot":"medium","on":"grandpa"},
+  {"who":"grandpa","line":"Ten more minutes, then you go home.","set":"park","time":"sunset","cast":["grandpa:wave@left","kid:laugh@right"],"shot":"wide","cam":"pan_right","fx":["flashback"]},
+  {"who":"narrator","line":"He said that every single time.","cast":["grandpa:laugh@left","kid:cheer@right"],"shot":"medium","fx":["flashback"]},
+  {"who":"narrator","line":"Then I got older. Sundays got busy.","set":"bedroom","time":"night","cast":["kid:sit"],"shot":"medium","cam":"pull_back","fx":["timeskip:SIX YEARS LATER"]},
+  {"who":"narrator","line":"I missed one. Then four. Then most.","cast":["kid:stare!neutral"],"shot":"close","cam":"push_in","fx":["darken"]},
+  {"who":"narrator","line":"Last March, the call came at four in the afternoon.","set":"hospital","time":"day","cast":["grandpa:sit@left","kid:kneel@right"],"shot":"wide","cam":"push_in"},
+  {"who":"grandpa","line":"You came.","cast":["grandpa:smile@left","kid:cry@right"],"shot":"close","on":"grandpa","cam":"push_in","fx":["tears:kid"]},
+  {"who":"narrator","line":"He handed me the watch.","cast":["grandpa:point@left","kid:stare@right"],"shot":"medium","cam":"static"},
+  {"who":"grandpa","line":"Ten more minutes.","cast":["grandpa:smile@left","kid:sad@right"],"shot":"close","on":"grandpa","cam":"push_in"},
+  {"who":"narrator","line":"Four ten. The time I used to leave his house.","set":"void","time":"night","cast":["kid:stare!sad"],"shot":"close","cam":"push_in","fx":["pop:4:10","tears:kid"],"sfx":"ding"},
+  {"who":"narrator","line":"He stopped it there so I would always stay ten more minutes.","set":"apartment","time":"sunset","cast":["kid:sit"],"shot":"wide","cam":"pull_back","fx":["flashback"]}
+ ]}

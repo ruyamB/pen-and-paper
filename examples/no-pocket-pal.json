@@ -1,0 +1,21 @@
+{"title":"The Kid With No Pocket Pal","slug":"no-pocket-pal","genre":"in_this_town","device":["chekhov","callback"],
+ "hook":"how does a kid with no pocket pal win the tournament?","payoff":12,
+ "plants":[{"plant":3,"payoff":12,"what":"rule one: last trainer standing wins"},{"plant":5,"payoff":11,"what":"mom says stay out of the way"}],
+ "caption":"In this town, everyone gets a pocket pal at ten. I got a sandwich.","hashtags":["#story","#inthistown","#funny","#pocketpal"],
+ "shots":[
+  {"who":"kid","line":"I'm ten. Everyone has a pocket pal except me.","set":"town_square","time":"day","cast":["kid:stare@left!sad","crowd:cheer"],"shot":"close low","cam":"zoom_in","sfx":"whoosh"},
+  {"who":"narrator","line":"In this town, your tenth birthday comes with a creature and a fight.","cast":["kid:idle@left","crowd:cheer"],"shot":"wide","cam":"pull_back"},
+  {"who":"grandmaster","line":"Rule one. Last trainer standing wins.","set":"stage","cast":["grandmaster:point@right","kid:stare@left"],"shot":"medium low","on":"grandmaster","cam":"push_in","fx":["pop:LAST TRAINER STANDING"]},
+  {"who":"grandmaster","line":"Winner gets one million dollars and a seat in the Elite Four.","cast":["grandmaster:cheer@right","kid:shock@left"],"shot":"wide","fx":["confetti"],"sfx":"ding"},
+  {"who":"mom","line":"Stay out of the way, sweetie.","cast":["mom:shrug@right","kid:sad@left"],"shot":"medium","cam":"static"},
+  {"who":"narrator","line":"Everyone else brought a creature. He brought a sandwich.","cast":["kid:idle@left","crowd:point"],"shot":"medium","on":"kid","fx":["emote:kid:?"]},
+  {"who":"narrator","line":"The bell rang. Forty pals went at each other.","cast":["crowd:angry"],"shot":"wide","cam":"shake","fx":["shake","smoke"],"sfx":"boom"},
+  {"who":"kid","line":"I'm just going to stand over here.","cast":["kid:hide@back_left"],"shot":"medium","cam":"static","fx":["sweat:kid"]},
+  {"who":"narrator","line":"Fire beat water. Water beat grass. Grass beat a kid named Brandon.","cast":["crowd:fall"],"shot":"wide","cam":"pan_right","fx":["smoke"],"sfx":"pop"},
+  {"who":"narrator","line":"Pals fainted. Trainers cried. The kid ate half the sandwich.","cast":["kid:idle@left","crowd:sad"],"shot":"medium","on":"kid","cam":"push_in","fx":["tears:crowd"]},
+  {"who":"mom","line":"Told you. Stay out of the way.","cast":["mom:cheer@right","kid:hide@left"],"shot":"medium","cam":"static","fx":["emote:mom:!"]},
+  {"who":"grandmaster","line":"One trainer is still standing. The one with no pal.","cast":["grandmaster:shock@right","kid:idle@left"],"shot":"wide low","on":"kid","cam":"push_in","fx":["spotlight:kid"],"sfx":"riser"},
+  {"who":"kid","line":"Wait. I won?","cast":["kid:shock"],"shot":"close","cam":"zoom_in","fx":["pop:+$1,000,000","confetti"],"sfx":"ding"},
+  {"who":"grandmaster","line":"Welcome to the Elite Four. Technically, the Elite Five.","cast":["grandmaster:bow@right","kid:cheer@left"],"shot":"wide","cam":"orbit","fx":["pillar:kid:gold"]},
+  {"who":"kid","line":"Everyone has a pocket pal. I have a million dollars.","cast":["kid:idle!smug"],"shot":"close","cam":"push_in","fx":["glow:kid:gold"]}
+ ]}

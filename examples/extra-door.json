@@ -1,0 +1,19 @@
+{"title":"The Extra Door","slug":"extra-door","genre":"horror","device":["grounded_horror","chekhov"],
+ "hook":"where did the extra door come from?","payoff":12,
+ "plants":[{"plant":2,"payoff":12,"what":"she counts the doors every night"},{"plant":5,"payoff":11,"what":"the knock is always three"}],
+ "caption":"My grandma's house has one more door than yesterday.","hashtags":["#story","#horror","#creepy","#scary"],
+ "shots":[
+  {"who":"dana","line":"Grandma's house grew a new door.","set":"corridor","time":"night","cast":["dana:stare"],"shot":"close","cam":"push_in","look":"harsh"},
+  {"who":"narrator","line":"Dana counts the doors before bed. Seven. Always seven.","set":"apartment","cast":["dana:point"],"shot":"medium","cam":"pan_left"},
+  {"who":"narrator","line":"Grandma says the house settles at night.","set":"house","cast":["grandma:idle"],"shot":"wide","cam":"static","look":"soft"},
+  {"who":"dana","line":"Tonight there are eight.","set":"corridor","cast":["dana:stare!shock"],"shot":"medium low","cam":"push_in","fx":["pop:8"]},
+  {"who":"narrator","line":"Three knocks. From the inside.","cast":["dana:hide"],"shot":"close","cam":"handheld","fx":["darken"]},
+  {"who":"narrator","line":"She walks to the end of the hall.","cast":["dana:walk_away"],"shot":"medium","cam":"tracking"},
+  {"who":"dana","line":"Grandma?","cast":["dana:stare!sad"],"shot":"close","cam":"push_in"},
+  {"who":"narrator","line":"Grandma's voice answers. From behind her.","set":"abandoned_house","cast":["dana:shock@right","grandma:stare@back_left"],"shot":"medium","cam":"static","fx":["glitch"],"sfx":"boom"},
+  {"who":"grandma","line":"Don't open that one, sweetheart.","cast":["grandma:stare!neutral"],"shot":"close","cam":"push_in"},
+  {"who":"narrator","line":"Dana looks back. The door is open now.","set":"corridor","cast":["dana:stare!shock"],"shot":"wide low","cam":"pull_back","fx":["static"]},
+  {"who":"narrator","line":"Three knocks. Then a fourth.","cast":["dana:hide"],"shot":"close","cam":"shake","fx":["flash"],"sfx":"boom"},
+  {"who":"narrator","line":"In the morning, Dana counts seven doors.","set":"apartment","time":"day","cast":["grandma:smile"],"shot":"medium","cam":"push_in","look":"soft"},
+  {"who":"narrator","line":"And one more bedroom than people.","cast":["grandma:smile"],"shot":"close","cam":"push_in","fx":["glitch"]}
+ ]}

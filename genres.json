@@ -1,0 +1,13 @@
+{
+ "comedy":        {"pacing": "hype",     "look": "virtual", "captions": "punchy",  "speed": 1.08, "music": "upbeat"},
+ "in_this_town":  {"pacing": "hype",     "look": "virtual", "captions": "punchy",  "speed": 1.05, "music": "upbeat"},
+ "motivational":  {"pacing": "hype",     "look": "virtual", "captions": "punchy",  "speed": 1.05, "music": "epic"},
+ "drama":         {"pacing": "standard", "look": "harsh",   "captions": "clean",   "speed": 1.0,  "music": "tense"},
+ "mystery":       {"pacing": "standard", "look": "noir",    "captions": "clean",   "speed": 1.0,  "music": "tense"},
+ "slice_of_life": {"pacing": "standard", "look": "soft",    "captions": "clean",   "speed": 1.0,  "music": "warm"},
+ "wes":           {"pacing": "standard", "look": "virtual", "captions": "clean",   "speed": 1.0,  "music": "quirky", "symmetric": true},
+ "sad":           {"pacing": "slow",     "look": "soft",    "captions": "whisper", "speed": 0.94, "music": "sad"},
+ "romance":       {"pacing": "slow",     "look": "soft",    "captions": "whisper", "speed": 0.97, "music": "warm"},
+ "horror":        {"pacing": "dread",    "look": "harsh",   "captions": "clean",   "speed": 0.95, "music": "dark"},
+ "thriller":      {"pacing": "dread",    "look": "neon",    "captions": "clean",   "speed": 1.0,  "music": "dark"}
+}

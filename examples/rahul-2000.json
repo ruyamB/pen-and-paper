@@ -1,0 +1,250 @@
+{
+ "title": "Rahul's Two Thousand",
+ "slug": "rahul-2000",
+ "caption": "In this town, nobody makes more than a thousand a month. Then Rahul did. And he made it everyone's problem.",
+ "hashtags": [
+  "#story",
+  "#jealousy",
+  "#money",
+  "#funny",
+  "#shorts"
+ ],
+ "shots": [
+  {
+   "who": "narrator",
+   "line": "In this town, nobody earns more than a thousand a month.",
+   "set": "town_square",
+   "time": "day",
+   "cast": [
+    "crowd:idle"
+   ],
+   "shot": "extreme_wide high",
+   "cam": "push_in"
+  },
+  {
+   "who": "narrator",
+   "line": "Then Rahul got a job paying two thousand.",
+   "cast": [
+    "rahul:cheer"
+   ],
+   "shot": "medium",
+   "cam": "zoom_in",
+   "fx": [
+    "glow:rahul:green",
+    "pop:$2,000 / MONTH"
+   ],
+   "sfx": "ding"
+  },
+  {
+   "who": "narrator",
+   "line": "The whole town was furious.",
+   "cast": [
+    "rahul:shrug",
+    "crowd:angry"
+   ],
+   "shot": "wide",
+   "cam": "shake",
+   "fx": [
+    "emote:rahul:?"
+   ]
+  },
+  {
+   "who": "uncle",
+   "line": "Two thousand? Who does he think he is?",
+   "set": "street",
+   "cast": [
+    "uncle:point@left",
+    "rahul:stare@right"
+   ],
+   "shot": "medium",
+   "on": "uncle",
+   "cam": "push_in",
+   "fx": [
+    "emote:uncle:!!"
+   ]
+  },
+  {
+   "who": "narrator",
+   "line": "Even his own mother stopped talking to him.",
+   "set": "house",
+   "cast": [
+    "mom:cross_arms!angry"
+   ],
+   "shot": "close",
+   "cam": "static"
+  },
+  {
+   "who": "narrator",
+   "line": "Rahul could have said sorry.",
+   "set": "bedroom",
+   "time": "night",
+   "cast": [
+    "rahul:think"
+   ],
+   "shot": "medium",
+   "cam": "push_in",
+   "fx": [
+    "emote:rahul:..."
+   ]
+  },
+  {
+   "who": "rahul",
+   "line": "Or I could work even harder.",
+   "cast": [
+    "rahul:idle!smug"
+   ],
+   "shot": "close low",
+   "cam": "push_in",
+   "fx": [
+    "spotlight:rahul"
+   ],
+   "sfx": "riser"
+  },
+  {
+   "who": "narrator",
+   "line": "Day shift.",
+   "set": "shop",
+   "time": "day",
+   "cast": [
+    "rahul:wave"
+   ],
+   "shot": "medium",
+   "cam": "pan_right",
+   "fx": [
+    "pop:+$500"
+   ],
+   "sfx": "pop"
+  },
+  {
+   "who": "narrator",
+   "line": "Night shift.",
+   "set": "street",
+   "time": "night",
+   "cast": [
+    "rahul:run"
+   ],
+   "shot": "medium low",
+   "cam": "tracking",
+   "fx": [
+    "pop:+$1,000"
+   ],
+   "sfx": "whoosh"
+  },
+  {
+   "who": "narrator",
+   "line": "Weekend shift.",
+   "set": "classroom",
+   "time": "day",
+   "cast": [
+    "rahul:point@left",
+    "kid:sad@right"
+   ],
+   "shot": "medium",
+   "cam": "static",
+   "fx": [
+    "pop:+$1,500"
+   ],
+   "sfx": "pop"
+  },
+  {
+   "who": "narrator",
+   "line": "He stopped sleeping, just to make them madder.",
+   "set": "bedroom",
+   "time": "night",
+   "cast": [
+    "rahul:stare!grin"
+   ],
+   "shot": "close",
+   "cam": "push_in",
+   "fx": [
+    "darken",
+    "sweat:rahul"
+   ]
+  },
+  {
+   "who": "narrator",
+   "line": "By the end of the month, Rahul made five thousand dollars.",
+   "set": "town_square",
+   "time": "sunset",
+   "cast": [
+    "rahul:cheer",
+    "crowd:shock"
+   ],
+   "shot": "wide",
+   "on": "rahul",
+   "cam": "pull_back",
+   "fx": [
+    "glow:rahul",
+    "scoreboard:+5000",
+    "confetti"
+   ],
+   "sfx": "boom"
+  },
+  {
+   "who": "uncle",
+   "line": "That's it. I'm getting a second job too.",
+   "cast": [
+    "uncle:angry"
+   ],
+   "shot": "medium",
+   "cam": "push_in",
+   "fx": [
+    "emote:uncle:!!",
+    "smoke"
+   ]
+  },
+  {
+   "who": "narrator",
+   "line": "Now everyone in this town works three jobs.",
+   "set": "street",
+   "time": "night",
+   "cast": [
+    "crowd:walk"
+   ],
+   "shot": "wide high",
+   "cam": "pull_back",
+   "fx": [
+    "darken"
+   ]
+  },
+  {
+   "who": "narrator",
+   "line": "And nobody has time to be jealous anymore.",
+   "set": "town_square",
+   "time": "night",
+   "cast": [
+    "uncle:sad@left",
+    "mom:sad@right",
+    "crowd:sad"
+   ],
+   "shot": "wide",
+   "cam": "static",
+   "fx": [
+    "rain"
+   ]
+  },
+  {
+   "who": "rahul",
+   "line": "Best economy this town has ever had.",
+   "set": "town_square",
+   "time": "sunset",
+   "cast": [
+    "rahul:cross_arms!smug"
+   ],
+   "shot": "close low",
+   "cam": "push_in",
+   "fx": [
+    "glow:rahul",
+    "pop:ECONOMY +1000%"
+   ],
+   "sfx": "boom"
+  }
+ ],
+ "genre": "comedy",
+ "device": [
+  "rule_of_three",
+  "callback"
+ ],
+ "hook": "why is everyone angry at Rahul for earning more?",
+ "payoff": 15
+}
