@@ -43,7 +43,7 @@ def voice_for(cid, ch):
 
 
 def _post(path, body=None, files=None, tries=4):
-    hdr = {"X-API-Key-ID": key()}
+    hdr = {"X-API-Key-ID": key(), "User-Agent": "pen-and-paper/1.0 (+https://github.com/ruyamB/pen-and-paper)", "Accept": "*/*"}
     if files:
         bnd = "----pnp" + h(time.time())
         name, data = files
@@ -55,7 +55,7 @@ def _post(path, body=None, files=None, tries=4):
         hdr["Content-Type"] = "application/json"
     for i in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(API + path, payload, hdr), timeout=120) as r:
+            with urllib.request.urlopen(urllib.request.Request(API + path, payload, hdr), timeout=40) as r:
                 return r.read()
         except urllib.error.HTTPError as e:
             msg = e.read()[:300].decode("utf-8", "replace")
@@ -63,6 +63,10 @@ def _post(path, body=None, files=None, tries=4):
                 time.sleep(1.5 * (i + 1))
                 continue
             raise RuntimeError(f"Gnani {e.code}: {msg}") from None
+        except (TimeoutError, urllib.error.URLError) as e:  # a stalled request: retry rather than fail the build
+            if i == tries - 1:
+                raise RuntimeError(f"Gnani: no response after {tries} tries ({e})") from None
+            time.sleep(1)
     raise RuntimeError("Gnani: too many retries")
 
 
