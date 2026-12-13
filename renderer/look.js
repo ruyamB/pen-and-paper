@@ -2,11 +2,11 @@
 import * as THREE from "three";
 
 export const LOOKS = {
-  virtual: { light: { hemi: 1, sun: 1, fill: 1 }, post: { contrast: 1.05, saturation: 1.1, vignette: 0.2, grain: 0.01, bloom: 0.25 }, cam: { orbit: 0.22 } },
-  soft: { light: { hemi: 1.25, sun: 0.45, fill: 1.3 }, post: { contrast: 0.88, saturation: 0.92, tint: [1.05, 1.0, 0.92], lift: [0.012, 0.009, 0.005], vignette: 0.32, bloom: 0.55, edgeBlur: 0.85, grain: 0.012 }, cam: { orbit: 0.08 } },
-  harsh: { light: { hemi: 0.42, sun: 1.9, fill: 0.35, side: true }, post: { contrast: 1.35, saturation: 0.8, tint: [0.94, 1.0, 1.07], vignette: 0.6, grain: 0.05, bloom: 0.1 }, cam: { handheld: 0.022 } },
-  noir: { light: { hemi: 0.3, sun: 2.0, fill: 0.15, side: true }, post: { contrast: 1.5, saturation: 0, vignette: 0.7, grain: 0.07, bloom: 0.15 }, cam: { handheld: 0.012 } },
-  neon: { light: { hemi: 0.45, sun: 0.5, fill: 0.3, hemiColor: "#7a5cff", rims: true }, post: { contrast: 1.15, saturation: 1.35, bloom: 0.8, vignette: 0.45, tint: [1.02, 0.95, 1.08], grain: 0.02 }, cam: { orbit: 0.12 } },
+  virtual: { light: { key: 1.0, fill: 0.55, rim: 0.75, minFill: 0.55 }, post: { contrast: 1.05, saturation: 1.1, vignette: 0.2, grain: 0.01, bloom: 0.25 }, cam: { orbit: 0.22 } },
+  soft: { light: { key: 0.8, fill: 0.85, rim: 0.4, minFill: 0.85, cheat: 0.6 }, post: { contrast: 0.88, saturation: 0.92, tint: [1.05, 1.0, 0.92], lift: [0.012, 0.009, 0.005], vignette: 0.32, bloom: 0.55, edgeBlur: 0.85, grain: 0.012 }, cam: { orbit: 0.08 } },
+  harsh: { light: { key: 1.3, fill: 0.2, rim: 0.95, minFill: 0.24, cheat: 0.35 }, post: { contrast: 1.35, saturation: 0.8, tint: [0.94, 1.0, 1.07], vignette: 0.6, grain: 0.05, bloom: 0.1 }, cam: { handheld: 0.022 } },
+  noir: { light: { key: 1.4, fill: 0.14, rim: 1.15, minFill: 0.18, cheat: 0.3 }, post: { contrast: 1.5, saturation: 0, vignette: 0.7, grain: 0.07, bloom: 0.15 }, cam: { handheld: 0.012 } },
+  neon: { light: { key: 0.9, fill: 0.35, rim: 1.3, minFill: 0.35, hemiColor: "#7a5cff", neon: true }, post: { contrast: 1.15, saturation: 1.35, bloom: 0.8, vignette: 0.45, tint: [1.02, 0.95, 1.08], grain: 0.02 }, cam: { orbit: 0.12 } },
 };
 
 const BASE = { contrast: 1, saturation: 1, vignette: 0, grain: 0, bloom: 0, edgeBlur: 0, sepia: 0, glitch: 0, scan: 0, exposure: 1, tint: [1, 1, 1], lift: [0, 0, 0] };
@@ -56,18 +56,5 @@ export class Post {
   render(world, cam) {
     this.R.setRenderTarget(this.rt); this.R.clear(); this.R.render(world, cam);
     this.R.setRenderTarget(null); this.R.clear(); this.R.render(this.scene, this.cam);
-  }
-}
-
-// light changes for a look, applied on top of the set's base lighting (set.base = [hemi, sun])
-export function applyLookLights(look, set, fill, world, subjPos) {
-  const L = (LOOKS[look] || LOOKS.virtual).light;
-  set.hemi.intensity = set.base[0] * L.hemi;
-  set.sun.intensity = set.base[1] * L.sun;
-  set.hemi.color.set(L.hemiColor || set.baseHemiColor);
-  fill.intensity *= L.fill;
-  if (L.side) { set.sun.position.set(subjPos.x + 12, subjPos.y + 6, subjPos.z + 3); set.sun.target.position.copy(subjPos); }
-  if (L.rims) {
-    for (const [c, x] of [["#ff3dbb", -7], ["#29e0ff", 7]]) { const l = new THREE.PointLight(c, 90, 22, 1.4); l.position.set(subjPos.x + x, subjPos.y + 4, subjPos.z - 4); world.add(l); }
   }
 }

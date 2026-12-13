@@ -124,6 +124,35 @@ Setup: sign in at app.graphify.com → Repositories → add this repo → turn o
 
 ---
 
+## 🎥 How the renderer makes it look filmed
+
+**Motivated lighting** ([`renderer/light.js`](renderer/light.js)). Every set registers its *practicals*, the light sources you can see in frame: street lamps, torches, the bedroom monitor, the TV, windows, ceiling panels, a bare bulb. For each shot the rig scores them at the subject's head (power over distance) and splits them by position relative to the camera:
+- **Key:** the strongest practical in front of or beside the subject. It sets the light's colour, side and flicker; the abandoned house's bulb flickers on the character's face too. It is cheated toward the lens, the way film crews do, so faces stay readable.
+- **Rim:** the strongest practical behind the subject. It separates them from the set, for example the golden doors at the end of the corridor, or the moon in the forest.
+- **Fill:** bounce light, tinted toward the key's colour. Indoors there is no fake sun; daylight comes only through windows.
+
+The looks (`soft`, `harsh`, `noir`, `neon`) change only the key:fill:rim ratios, never where the light comes from. `neon` puts real neon tubes in the shot, so the magenta and cyan on the face have a source.
+
+**Body physics** ([`renderer/motion.js`](renderer/motion.js)). Characters have elbow and knee joints. Poses are targets, not positions: damped springs pull each joint toward them, with stiffness per body part, so movement has weight, a small overshoot and settling, and the head lags the body (follow-through). Other details:
+- **Walking:** the knees bend through each step, the pelvis bobs, the hips sway, and the shoulders turn against the hips.
+- **Standing:** idle characters shift their weight between legs.
+- **Talking:** speakers nod and gesture on the actual word timings from the voice track.
+- **Listening:** listeners turn toward whoever is talking.
+- **Continuity:** each shot starts from the pose the character held at the end of the previous one.
+- **Repeatable:** everything is re-simulated at a fixed step, so the same frame always renders the same way.
+
+**Composition** (`camFor` in [`renderer/scene.js`](renderer/scene.js)):
+- **Thirds:** eyes sit on the upper third line, and the lower third stays clear for captions.
+- **Lead room:** a character looking screen-right sits on the left third and the reverse, so shot/reverse-shot pairs mirror each other.
+- **Two-shots:** characters sit near the thirds lines, and the camera pulls back until nobody is cropped.
+- **Over-the-shoulder:** with two people talking, some beat cuts frame the speaker past the listener's shoulder.
+- **Headroom:** a check keeps the top of the head inside close-ups.
+- **Wes mode** stays perfectly centred.
+
+Framing uses a lens shift (like a tilt-shift lens), so verticals stay vertical.
+
+---
+
 ## Storytelling rules built in
 
 The pipeline also enforces craft, so cheap videos aren't lazy ones.
@@ -226,7 +255,9 @@ scripts/
 renderer/
   render.mjs          headless Chrome (puppeteer) → frames piped to ffmpeg
   scene.js            shot player, beat cuts, camera logic
-  look.js             lighting looks + post-processing shader
+  light.js            motivated key/rim/fill rig built from each set's practical lights
+  motion.js           spring physics for joints: weight, follow-through, continuity
+  look.js             look ratios + post-processing shader
   sets.js avatar.js fx.js catalog.json
 examples/             sample stories (incl. Hindi)
 AGENTS.md, .mcp.json  Graphify knowledge-graph setup for coding agents

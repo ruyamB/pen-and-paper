@@ -4,7 +4,9 @@ import * as THREE from "three";
 import { buildAvatar, randomSpec, pose, applyPose, setFace, moodFor, rng } from "./avatar.js";
 import { buildSet } from "./sets.js";
 import { makeFx } from "./fx.js";
-import { LOOKS, Post, postFor, applyLookLights } from "./look.js";
+import { LOOKS, Post, postFor } from "./look.js";
+import { buildRig } from "./light.js";
+import { Motion } from "./motion.js";
 
 let R, world, cam, overlay, ocam, D, W, H, post;
 const setCache = new Map(), avCache = new Map();
@@ -55,6 +57,21 @@ const AUTO = { 1: [[0, 0]], 2: [[-1.55, 0], [1.55, 0]], 3: [[-2.6, 0.3], [0, -0.
 
 const _v = new THREE.Vector3();
 function headY(av) { av.root.updateMatrixWorld(true); av.head.getWorldPosition(_v); return _v.y + 0.68 * av.spec.scale; }
+
+// the target the springs chase: action pose + gaze + beat gestures on the spoken words
+function targetPose(a, s, t, words) {
+  const talking = a.id === s.who && words.length;
+  const act = a.action === "idle" && talking ? "talk" : a.action;
+  const p = pose(act, t, a.ph);
+  if (a.gaze) { p.head[1] += a.gaze * 0.6; p.torsoY = (p.torsoY || 0) + a.gaze * 0.15; }
+  if (talking) {
+    let env = 0;
+    for (const w of words) { if (w > t) break; env = Math.max(env, Math.exp(-(t - w) / 0.16)); }
+    p.head[0] += 0.07 * env;
+    if (act === "talk") { p.aR[0] -= 0.3 * env; p.eR -= 0.35 * env; p.aL[0] -= 0.12 * env; }
+  }
+  return p;
+}
 
 function setShot(i) {
   const s = D.shots[i];
@@ -113,19 +130,38 @@ function setShot(i) {
   set.sun.target.position.copy(p0); set.sun.position.copy(p0).add(set.sunOff);
 
   const look = LOOKS[s.look] ? s.look : "virtual";
-  const fill = new THREE.DirectionalLight("#fff6ea", set.indoor ? 1.1 : 0.6);
-  world.add(fill, fill.target);
-  applyLookLights(look, set, fill, world, p0);
-  const hemiAfterLook = set.hemi.intensity;
+  const rig = buildRig(set, look, p0, subj.h || 5.4, world);
+  rig.update(0, p0);
+  const hemiRig = set.hemi.intensity, sunRig = set.sun.intensity;
+
+  // physics per actor: start from the pose they held at the end of the previous shot (continuity across the cut)
+  const prev = i > 0 ? D.shots[i - 1] : null;
+  const words = (s.words || []).map((w) => w.s - s.start);
+  for (const a of actors) {
+    const pc = prev && a.id !== "crowd" ? prev.cast.find((c) => c.id === a.id) : null;
+    const start = pc ? pose(pc.action === "idle" && prev.who === a.id ? "talk" : pc.action, prev.dur, a.ph) : pose(a.action, 0, a.ph);
+    a.gaze = 0;
+    a.motion = new Motion((t) => targetPose(a, s, t, words), start);
+  }
+  // gaze: listeners turn their head (and a little of their body) toward whoever is talking
+  const speaker = chars.get(s.who);
+  for (const a of namedActors) {
+    let tgt = null;
+    if (speaker && speaker.av && a !== speaker) tgt = speaker;
+    else if (a === speaker) tgt = namedActors.filter((b) => b !== a).sort((b, c) => Math.abs(b.base[0] - a.base[0]) - Math.abs(c.base[0] - a.base[0]))[0];
+    if (!tgt || a.action.startsWith("walk") || a.action === "run" || a.action === "fall") continue;
+    const yaw = Math.atan2(tgt.base[0] - a.base[0], tgt.base[2] - a.base[2]) - a.rotY;
+    a.gaze = Math.max(-0.45, Math.min(0.45, 0.6 * Math.atan2(Math.sin(yaw), Math.cos(yaw)))); // a look, cheated toward the lens
+  }
 
   let shakeAmt = 0;
   const ctx = { world, overlay, W, H, chars, subject: () => subj, lights: { hemi: set.hemi, sun: set.sun }, seed: i,
     shake: (v) => { shakeAmt = Math.max(shakeAmt, v); }, post: postFor(look), timeScale: 1 };
   const fx = (s.fx || []).map((f) => makeFx(f, ctx));
   if (s.flash) fx.push(makeFx("flash", ctx));
-  fill.intensity *= hemiAfterLook ? Math.max(0.6, set.hemi.intensity / hemiAfterLook) : 1;
-  fill.intensity = Math.max(fill.intensity, 0.32); // faces always readable, even in the darkest look
-  cur = { i, s, set, look, actors, named: namedActors, subj, fx, ctx, fill, getShake: () => shakeAmt, resetShake: () => { shakeAmt = 0; } };
+  const dim = hemiRig ? set.hemi.intensity / hemiRig : 1; // effects like darken/spotlight dim the rig, not replace it
+  const sunDim = sunRig ? set.sun.intensity / sunRig : 1;
+  cur = { i, s, set, look, actors, named: namedActors, subj, fx, ctx, rig, dim, sunDim, sunRig, getShake: () => shakeAmt, resetShake: () => { shakeAmt = 0; } };
 }
 
 // ---------- automatic beat cuts ----------
@@ -162,7 +198,11 @@ function shotParams(s, i, t) {
       if (others.length > (cur.subj.group ? 1 : 0)) { P.subj = others[Math.floor(r() * others.length)]; P.size = "close"; P.angle = "eye"; } else step(1);
       break;
     }
-    case "offset": P.lx = (r() < 0.5 ? -1 : 1) * 1.3; P.az = -P.lx * 0.22; break;
+    case "offset": { // with two people talking this becomes an over-the-shoulder; otherwise a small angle change
+      const o = cur.named.filter((a) => a !== cur.subj && !cur.subj.group && a.pos().distanceTo(cur.subj.pos()) < 7);
+      if (o.length) { P.ots = o[0]; P.size = "medium"; } else { P.az = (r() < 0.5 ? -1 : 1) * 0.35; }
+      break;
+    }
     case "dutch": P.roll = (r() < 0.5 ? -1 : 1) * 0.13; step(1); break;
     case "zoom": P.move = "zoom_in"; break;
     case "drift": P.az = (r() - 0.5) * 0.5; break;
@@ -171,18 +211,63 @@ function shotParams(s, i, t) {
   return P;
 }
 
+// ---------- composition ----------
+// Where the subject's eyes land in the frame (x, y from top-left, 0..1). The vertical 9:16 frame puts the eye line
+// on the upper third, keeps the lower third clear for captions, and gives "lead room": a character looking
+// screen-right sits on the left third (and the reverse), so shot / reverse-shot pairs mirror each other.
+const EYE_Y = { close: 0.36, medium: 0.34, wide: 0.4, extreme_wide: 0.5 };
+const LEAD = { close: 0.07, medium: 0.16, wide: 0.17, extreme_wide: 0.15 };
+const _a = new THREE.Vector3(), _r = new THREE.Vector3();
+
+function anchorOf(subj) {
+  if (subj.group) { const c = subj.pos(); return new THREE.Vector3(c.x, (subj.headY ? subj.headY() : c.y + subj.h * 0.87) - 0.2, c.z); }
+  const p = subj.pos();
+  return new THREE.Vector3(p.x, (subj.headY ? subj.headY() : p.y + subj.h * 0.87) - 0.1, p.z);
+}
+function leadRoom(subj) { // +1: subject looks screen-right
+  if (subj.group || !subj.av) return 0;
+  const ry = subj.av.root.rotation.y + (subj.gaze || 0) * 0.7;
+  _r.setFromMatrixColumn(cam.matrixWorld, 0);
+  const d = Math.sin(ry) * _r.x + Math.cos(ry) * _r.z;
+  return Math.abs(d) > 0.2 ? Math.sign(d) : 0;
+}
+function ndc(v) { return _a.copy(v).project(cam); }
+function frameOn(anchor, fx, fy, top) {
+  cam.updateMatrixWorld(); const v = ndc(anchor);
+  const px = (v.x + 1) / 2 * W, py = (1 - v.y) / 2 * H;
+  if (top) { // headroom: the top of the head never leaves the frame (needs at least 4% above it)
+    const tv = ndc(top), ty = (1 - tv.y) / 2 * H, room = ty - py + fy * H;
+    if (room < 0.04 * H) fy += (0.04 * H - room) / H;
+  }
+  const ox = Math.max(-0.3 * W, Math.min(0.3 * W, px - fx * W)), oy = Math.max(-0.3 * H, Math.min(0.3 * H, py - fy * H));
+  cam.setViewOffset(W, H, ox, oy, W, H);
+}
+function allInFrame(actors) { // heads and feet of every named actor inside a safe margin
+  cam.updateMatrixWorld();
+  for (const a of actors) {
+    const p = a.pos(), hy = a.headY();
+    for (const [x, y] of [[p.x - 0.9, hy + 0.9], [p.x + 0.9, hy + 0.9], [p.x, p.y + 0.1]]) {
+      const v = ndc(_r.set(x, y, p.z));
+      if (Math.abs(v.x) > 0.9 || v.y > 0.95 || v.y < -0.97) return false;
+    }
+  }
+  return true;
+}
+
 function camFor(P, s, t, T) {
   const subj = P.subj, p = subj.pos(), h = subj.h;
   const hfovT = Math.tan((50 * Math.PI) / 360) * (W / H);
-  let d, ty;
-  const hy = subj.headY ? subj.headY() : p.y + h * 0.87;
-  if (P.size === "close") { d = 4.6 * h / 5.4; ty = hy - 0.1 * h / 5.4; }
-  else if (P.size === "medium") { d = 9.2 * h / 5.4; ty = lerp(p.y, hy, 0.66); }
-  else if (P.size === "wide") { d = 17; ty = p.y + 2.8; }
-  else { d = 32; ty = p.y + 5; }
-  if (subj.group && P.size !== "close") d = Math.max(d, (subj.spread + 3.2) / (2 * hfovT));
+  cam.clearViewOffset();
+  const anchor = anchorOf(subj);
+  let d;
+  const dMin = 3.4 * h / 5.4; // never so tight that the face is cut by the frame
+  if (P.size === "close") d = 4.6 * h / 5.4;
+  else if (P.size === "medium") d = 9.2 * h / 5.4;
+  else if (P.size === "wide") d = 17;
+  else d = 32;
+  if (subj.group && P.size !== "close") d = Math.max(d, subj.spread / (0.8 * hfovT)); // two-shot: people near the thirds lines
   d *= P.dmul;
-  let az = P.az, lx = P.lx, dy = P.size === "close" ? 0.25 : P.size === "medium" ? 0.9 : 3;
+  let az = P.az, lx = P.lx, ty = anchor.y;
   const u = smooth(P.mt / P.mdur), m = P.move;
   if (m === "push_in" || m === "tracking") d *= lerp(1.14, 0.8, u);
   else if (m === "push_soft") d *= lerp(1.05, 0.92, u);
@@ -192,26 +277,47 @@ function camFor(P, s, t, T) {
   else if (m === "pan_left") lx += lerp(2.4, -2.4, u);
   else if (m === "pan_right") lx += lerp(-2.4, 2.4, u);
   else if (m === "orbit") az += lerp(-0.55, 0.55, u);
-  else if (m === "tilt_up") ty += lerp(-h * 0.55, h * 0.35, u);
-  else if (m === "tilt_down") ty += lerp(h * 0.45, -h * 0.3, u);
+  else if (m === "tilt_up") ty += lerp(-h * 0.55, h * 0.2, u);
+  else if (m === "tilt_down") ty += lerp(h * 0.35, -h * 0.2, u);
   else if (m === "symmetric") d *= lerp(1.02, 0.97, u);
   else d *= 1 - 0.04 * u;
   const lc = LOOKS[cur.look].cam;
   const sym = m === "symmetric";
   if (!sym && lc.orbit) az += lc.orbit * (smooth(t / s.dur) - 0.5);
-  let cy = ty + dy;
-  if (P.angle === "low") cy = Math.max(0.5, ty - (P.size === "close" ? 0.28 : 0.45) * d);
-  if (P.angle === "high") cy = ty + 0.65 * d;
-  if (P.angle === "top") cy = ty + 1.3 * d;
-  const tgt = new THREE.Vector3(sym ? 0 : p.x + lx, ty, p.z);
-  if (sym) az = 0;
-  cam.position.set(tgt.x + Math.sin(az) * d, cy, tgt.z + Math.cos(az) * d);
+  if (sym) { az = 0; lx = 0; }
+  d = Math.max(d, dMin);
+  const tgt = new THREE.Vector3((sym ? 0 : anchor.x) + lx, ty, anchor.z);
+  const eyeY = P.angle === "top" ? 0.45 : P.angle === "low" ? EYE_Y[P.size] - 0.03 : EYE_Y[P.size];
+
+  if (P.ots) { // over-the-shoulder: camera behind the listener's shoulder, speaker on the opposite third
+    const o = P.ots, op = o.pos(), oh = o.headY();
+    const dir = new THREE.Vector3(op.x - p.x, 0, op.z - p.z).normalize();
+    let side = new THREE.Vector3(dir.z, 0, -dir.x); if (side.z < 0) side.negate();
+    cam.position.set(op.x, oh + 0.35, op.z).addScaledVector(dir, 2.4).addScaledVector(side, 1.5);
+    cam.lookAt(anchor); cam.updateMatrixWorld();
+    const ox = ndc(new THREE.Vector3(op.x, oh, op.z)).x;
+    frameOn(anchor, ox < 0 ? 0.64 : 0.36, 0.35, new THREE.Vector3(anchor.x, anchor.y + 1.25 * h / 5.4, anchor.z));
+  } else {
+    const place = (dd) => {
+      let cy = ty + (P.size === "close" ? 0.25 : P.size === "medium" ? 0.7 : 2.4);
+      if (P.angle === "low") cy = Math.max(0.5, ty - (P.size === "close" ? 0.28 : 0.45) * dd);
+      if (P.angle === "high") cy = ty + 0.65 * dd;
+      if (P.angle === "top") cy = ty + 1.3 * dd;
+      cam.clearViewOffset();
+      cam.position.set(tgt.x + Math.sin(az) * dd, cy, tgt.z + Math.cos(az) * dd);
+      cam.lookAt(tgt); cam.updateMatrixWorld();
+      const L = sym ? 0 : leadRoom(subj);
+      frameOn(tgt, 0.5 - LEAD[P.size] * L, eyeY, subj.group ? null : new THREE.Vector3(tgt.x, anchor.y + 1.25 * h / 5.4, tgt.z));
+    };
+    place(d);
+    // never crop someone out of a two-shot or group: pull back until everyone fits
+    const must = subj.group ? cur.named : [];
+    for (let k = 0; k < 6 && must.length && !allInFrame(must); k++) { d *= 1.15; place(d); }
+  }
   let shake = cur.getShake() + (s.cam === "shake" ? 0.09 : 0) + (s.cam === "handheld" ? 0.025 : 0) + (sym ? 0 : lc.handheld || 0);
   if (D.pacing === "hype" && P.k > 0 && P.tb < 0.12) shake += 0.07 * (1 - P.tb / 0.12);
   if (shake) { cam.position.x += (Math.sin(T * 47) + Math.sin(T * 13.7) * 0.5) * shake * 1.5; cam.position.y += Math.sin(T * 39 + 1) * shake * 1.5; }
-  cam.lookAt(tgt);
   if (P.roll) cam.rotateZ(P.roll);
-  cur.fill.position.copy(cam.position).add(new THREE.Vector3(2, 4, 0)); cur.fill.target.position.copy(tgt);
 }
 
 function renderAt(T) {
@@ -224,7 +330,7 @@ function renderAt(T) {
   for (const a of cur.actors) {
     const talking = speaking && a.id === s.who;
     const act = a.action === "idle" && talking ? "talk" : a.action;
-    const p = pose(act, ta, a.ph);
+    const p = a.motion.at(ta);
     applyPose(a.av, p);
     a.av.root.rotation.y = a.rotY + p.rotY;
     a.av.root.position.set(a.base[0] + p.move[0], a.base[1], a.base[2] + p.move[1]);
@@ -232,6 +338,8 @@ function renderAt(T) {
     setFace(a.av, a.mood || moodFor(a.action, a.av.spec), blink, talking && Math.sin(T * 26) > -0.25);
   }
   cur.set.update?.(T);
+  cur.rig.update(T, cur.subj.pos());
+  cur.set.hemi.intensity *= cur.dim;
   cur.resetShake();
   for (const f of cur.fx) f.update(ta, s.dur * cur.ctx.timeScale, t);
   camFor(shotParams(s, cur.i, t), s, t, T);

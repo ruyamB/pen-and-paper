@@ -23,6 +23,9 @@ Use grep only for exact strings. If a Graphify tool fails or the repo isn't inde
 - `scripts/storycheck.py` holds the story rules (hook, payoff, plants, anti-slop). Any rule change also needs `reference/craft.md` updated.
 - `renderer/catalog.json` is the single source of valid names. Adding a set, action, cam or fx means changing it, its implementation (`sets.js`, `avatar.js`, `scene.js`, `fx.js`), and the catalogue line in `SKILL.md`.
 - `scripts/teach.py` + `scripts/dataset.py` run the Adaption learning loop.
+- Lighting: a set registers `prac(...)` for every visible light; `renderer/light.js` builds key/rim/fill from them. Never add a light without a visible source.
+- Motion: `avatar.js` `pose()` returns joint targets; `renderer/motion.js` springs toward them. Keep poses as targets, not absolute snaps.
+- Framing: `camFor` in `renderer/scene.js` (thirds, lead room, headroom, two-shot fit, over-the-shoulder).
 
 ## Rules
 

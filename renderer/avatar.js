@@ -109,12 +109,17 @@ export function buildAvatar(specIn) {
   const skin = mat(s.skin), shirt = mat(s.shirt), pants = mat(s.pants), hairM = mat(s.hair_color, { roughness: 0.8 });
   const parts = { root, body, spec: s };
 
-  const leg = (x) => { const p = new THREE.Group(); p.position.set(x, 2, 0); const b = box(0.95, 2, 0.95, pants); b.position.y = -1; p.add(b); body.add(p); return p; };
+  // limbs have real joints: hip -> knee, shoulder -> elbow, so poses bend instead of swinging rigid planks
+  const leg = (x) => { const p = new THREE.Group(); p.position.set(x, 2, 0); const t = box(0.95, 1.02, 0.95, pants); t.position.y = -0.5; p.add(t);
+    const knee = new THREE.Group(); knee.position.y = -1.0; p.add(knee); const sh = box(0.93, 1.0, 0.93, pants); sh.position.y = -0.5; knee.add(sh);
+    const foot = box(0.97, 0.22, 1.15, mat("#2a2a30")); foot.position.set(0, -0.92, 0.1); knee.add(foot);
+    body.add(p); p.knee = knee; return p; };
   parts.legR = leg(-0.5); parts.legL = leg(0.5);
   const torso = new THREE.Group(); torso.position.y = 2; body.add(torso); parts.torso = torso;
   const tb = box(2, 2, 1, shirt); tb.position.y = 1; torso.add(tb);
-  const arm = (x) => { const p = new THREE.Group(); p.position.set(x, 1.85, 0); const b = box(0.95, 2, 0.95, shirt); b.position.y = -0.85; p.add(b);
-    const hand = box(0.9, 0.45, 0.9, skin); hand.position.y = -2.0; p.add(hand); torso.add(p); return p; };
+  const arm = (x) => { const p = new THREE.Group(); p.position.set(x, 1.85, 0); const u = box(0.95, 1.05, 0.95, shirt); u.position.y = -0.4; p.add(u);
+    const el = new THREE.Group(); el.position.y = -0.92; p.add(el); const f = box(0.9, 0.95, 0.9, shirt); f.position.y = -0.45; el.add(f);
+    const hand = box(0.86, 0.45, 0.86, skin); hand.position.y = -1.08; el.add(hand); torso.add(p); p.elbow = el; return p; };
   parts.armR = arm(-1.5); parts.armL = arm(1.5);
   const neck = new THREE.Group(); neck.position.y = 2; torso.add(neck); parts.head = neck;
   const faceMat = new THREE.MeshStandardMaterial({ map: drawFace(s.skin, s.face, "open", false, s.glasses), roughness: 0.5 });
@@ -163,56 +168,87 @@ const MOOD = { laugh: "happy", cheer: "happy", dance: "happy", shock: "shock", s
   fall: "shock", float: "happy", stare: "neutral", think: "neutral", jump: "happy", hide: "shock", kneel: "sad" };
 export const moodFor = (action, spec) => MOOD[action] || spec.face || "smile";
 
-const S = Math.sin, PI = Math.PI;
+const S = Math.sin, C = Math.cos, PI = Math.PI;
+const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
+const ease = (x) => { x = clamp01(x); return x * x * (3 - 2 * x); };
+
+// Target pose for an action at time t. Joints: shoulders aR/aL = [forward(-)/back(+), out(-)/in(+)],
+// elbows eR/eL (<=0 bends the forearm forward), hips lR/lL (forward -), knees kR/kL (>=0 bends back).
+// The motion system (motion.js) springs the body toward these targets, so they can be crisp.
 export function pose(action, t, ph = 0) {
-  const p = { aR: [0, 0], aL: [0, 0], lR: 0, lL: 0, lean: [0, 0], head: [0, 0, 0], y: 0, jump: 0, rotY: 0, rotX: 0, move: [0, 0] };
-  const breathe = S(t * 2.2 + ph) * 0.03;
-  p.y = breathe; p.aR[1] = 0.06; p.aL[1] = 0.06;
-  const swing = (sp, amp) => { const s = S(t * sp + ph) * amp; p.lR = s; p.lL = -s; p.aR[0] = -s * 0.9; p.aL[0] = s * 0.9; p.jump = Math.abs(S(t * sp + ph)) * 0.12; };
+  const p = { aR: [0, 0.08], aL: [0, 0.08], eR: -0.14, eL: -0.14, lR: 0, lL: 0, kR: 0.04, kL: 0.04, lean: [0, 0], torsoY: 0, hipZ: 0,
+    head: [0, 0, 0], y: 0, jump: 0, rotY: 0, rotX: 0, move: [0, 0] };
+  const breathe = S(t * 1.9 + ph) * 0.025;
+  // idle weight shift: hips sway, the loaded leg straightens, the other knee softens
+  const shift = S(t * 0.75 + ph);
+  p.y = breathe; p.hipZ = 0.025 * shift; p.kR = 0.04 + 0.1 * clamp01(shift); p.kL = 0.04 + 0.1 * clamp01(-shift);
+  p.head = [0.02 * S(t * 0.6 + ph * 2), 0.04 * S(t * 0.37 + ph), 0];
+  const gait = (sp, amp, kneeAmp, bob) => {
+    const c = t * sp + ph, s = S(c);
+    p.lR = -s * amp; p.lL = s * amp;
+    p.kR = Math.max(0, C(c)) * kneeAmp + 0.06; p.kL = Math.max(0, -C(c)) * kneeAmp + 0.06; // knee bends while the leg swings through
+    p.aR = [s * amp * 0.8, 0.1]; p.aL = [-s * amp * 0.8, 0.1];
+    p.eR = -0.25 - Math.max(0, -s) * 0.45; p.eL = -0.25 - Math.max(0, s) * 0.45;
+    p.torsoY = -s * 0.12; p.hipZ = s * 0.05;                       // shoulders counter-rotate against the hips
+    p.jump = Math.abs(C(c)) * bob; p.y = -bob * 0.6;                // pelvis is lowest when the feet pass
+    p.head[0] = 0.03 * S(c * 2);
+  };
   switch (action) {
-    case "talk": p.aR = [-0.5 - 0.25 * S(t * 3 + ph), 0.2]; p.head = [0.06 * S(t * 5 + ph), 0.08 * S(t * 1.7), 0]; break;
-    case "walk": swing(7, 0.6); p.move = [0, Math.min(t, 3) * 1.3]; break;
-    case "run": swing(12, 1.0); p.lean[0] = 0.2; p.move = [0, Math.min(t, 2.5) * 3]; break;
-    case "walk_away": swing(7, 0.6); p.rotY = PI; p.move = [0, -Math.min(t, 3) * 1.3]; break;
-    case "walk_left": swing(7, 0.6); p.rotY = -PI / 2; p.move = [-Math.min(t, 3) * 1.3, 0]; break;
-    case "walk_right": swing(7, 0.6); p.rotY = PI / 2; p.move = [Math.min(t, 3) * 1.3, 0]; break;
-    case "point": p.aR = [-1.55, 0]; p.head[1] = 0; break;
-    case "point_up": p.aR = [-2.9, 0.1]; p.head[0] = -0.25; break;
-    case "wave": p.aR = [-0.2, -2.5 + 0.35 * S(t * 9)]; break;
-    case "laugh": p.jump = Math.abs(S(t * 11 + ph)) * 0.18; p.lean[0] = -0.18; p.aR = [-0.6, 0.5]; p.aL = [-0.6, 0.5]; p.head[0] = -0.25 + 0.08 * S(t * 11); break;
-    case "shock": { const k = Math.min(t / 0.25, 1); p.aR = [-0.3 * k, -2.4 * k]; p.aL = [-0.3 * k, -2.4 * k]; p.lean[0] = -0.15 * k; p.jump = S(Math.min(t / 0.35, 1) * PI) * 0.6; p.move = [0, -0.6 * k]; break; }
-    case "sad": p.lean[0] = 0.18; p.head[0] = 0.35; p.aR = [0.05, 0.02]; p.aL = [0.05, 0.02]; p.y = breathe * 0.5 - 0.05; break;
-    case "cry": p.lean[0] = 0.15; p.head[0] = 0.3 + 0.05 * S(t * 14); p.aR = [-2.0, 0.55]; p.aL = [-2.0, 0.55]; break;
-    case "angry": { const st = S(t * 9 + ph); p.lR = Math.max(0, st) * 0.5; p.lL = Math.max(0, -st) * 0.5; p.jump = Math.abs(st) * 0.08; p.aR = [0.1, 0.35 + 0.1 * S(t * 18)]; p.aL = [0.1, 0.35 + 0.1 * S(t * 18)]; p.lean[0] = 0.12; break; }
-    case "cheer": p.aR = [-0.3, -2.7 + 0.2 * S(t * 10)]; p.aL = [-0.3, -2.7 + 0.2 * S(t * 10 + 1)]; p.jump = Math.abs(S(t * 6 + ph)) * 0.6; break;
-    case "dance": p.lean[1] = 0.2 * S(t * 6 + ph); p.aR = [-1.2 + 0.8 * S(t * 6), -1.0]; p.aL = [-1.2 - 0.8 * S(t * 6), -1.0]; p.jump = Math.abs(S(t * 6 + ph)) * 0.25; p.rotY = 0.35 * S(t * 3); break;
-    case "think": p.aR = [-2.3, 0.75]; p.head = [-0.15, 0.2, 0.12]; break;
-    case "whisper": p.lean[1] = -0.1; p.aR = [-2.1, 0.3]; p.head = [0.05, -0.2, -0.1]; break;
-    case "sit": p.lR = -PI / 2; p.lL = -PI / 2; p.y = -1.05; p.aR = [-0.6, 0.1]; p.aL = [-0.6, 0.1]; break;
-    case "cross_arms": p.aR = [-1.25, -0.6]; p.aL = [-1.25, -0.6]; p.head[0] = -0.1; break;
-    case "facepalm": p.aR = [-2.5, 0.45]; p.head[0] = 0.3; p.lean[0] = 0.1; break;
-    case "shrug": { const k = Math.min(t / 0.3, 1); p.aR = [-0.5 * k, -0.8 * k]; p.aL = [-0.5 * k, -0.8 * k]; p.head[2] = 0.15 * k; break; }
-    case "fall": { const k = Math.min(t / 0.6, 1); p.rotX = -PI / 2 * k * k; p.aR = [-2.5 * k, -0.6]; p.aL = [-2.5 * k, -0.6]; break; }
-    case "float": p.jump = 0.6 + Math.min(t, 4) * 0.6 + 0.15 * S(t * 2); p.aR = [0, -1.2]; p.aL = [0, -1.2]; p.head[0] = -0.2; break;
-    case "bow": p.lean[0] = 0.75 * Math.min(t / 0.5, 1); p.aR = [0.2, 0]; p.aL = [0.2, 0]; break;
-    case "kneel": p.lR = -PI / 2; p.lL = 0; p.y = -0.9; p.head[0] = 0.3; p.lean[0] = 0.15; break;
-    case "jump": p.jump = Math.abs(S(t * 4 + ph)) * 1.6; p.aR = [-0.3, -2.2]; p.aL = [-0.3, -2.2]; break;
-    case "stare": p.head = [0, 0, 0]; p.aR = [0, 0.03]; p.aL = [0, 0.03]; p.y = 0; break;
-    case "hide": p.lean[0] = 0.35; p.aR = [-2.6, 0.6]; p.aL = [-2.6, 0.6]; p.y = -0.4; break;
-    default: p.aR[0] = 0.05 * S(t * 1.3 + ph); p.aL[0] = -0.05 * S(t * 1.3 + ph);
+    case "talk": { const g = S(t * 2.6 + ph); p.aR = [-0.55 - 0.12 * g, 0.2]; p.eR = -1.0 - 0.25 * S(t * 3.3 + ph); p.aL = [-0.2, 0.12]; p.eL = -0.5;
+      p.head = [0.05 * S(t * 4.2 + ph), 0.1 * S(t * 1.4), 0.03 * S(t * 1.1)]; p.torsoY = 0.05 * g; break; }
+    case "walk": gait(6.2, 0.55, 0.75, 0.16); p.move = [0, Math.min(t, 3) * 1.3]; break;
+    case "run": gait(10.5, 0.95, 1.55, 0.32); p.lean[0] = 0.22; p.eR = -1.45; p.eL = -1.45; p.move = [0, Math.min(t, 2.5) * 3]; break;
+    case "walk_away": gait(6.2, 0.55, 0.75, 0.16); p.rotY = PI; p.move = [0, -Math.min(t, 3) * 1.3]; break;
+    case "walk_left": gait(6.2, 0.55, 0.75, 0.16); p.rotY = -PI / 2; p.move = [-Math.min(t, 3) * 1.3, 0]; break;
+    case "walk_right": gait(6.2, 0.55, 0.75, 0.16); p.rotY = PI / 2; p.move = [Math.min(t, 3) * 1.3, 0]; break;
+    case "point": { const k = ease(t / 0.3); p.aR = [-1.5 * k, 0.05]; p.eR = -0.6 * (1 - k) - 0.05; p.lean[0] = 0.06 * k; p.torsoY = -0.12 * k; p.head[1] = -0.05; break; }
+    case "point_up": { const k = ease(t / 0.3); p.aR = [-2.85 * k, 0.12]; p.eR = -0.1; p.head[0] = -0.3 * k; p.lean[0] = -0.05; break; }
+    case "wave": p.aR = [-0.25, -2.35]; p.eR = -0.55 + 0.4 * S(t * 8); p.head[2] = 0.06; p.torsoY = -0.08; break;
+    case "laugh": { const b = Math.abs(S(t * 9 + ph)); p.y = -0.12 * b; p.kR = p.kL = 0.25 * b + 0.1; p.lean[0] = -0.16 + 0.22 * b;
+      p.aR = [-0.75, 0.25]; p.aL = [-0.75, 0.25]; p.eR = p.eL = -1.4; p.head[0] = -0.28 + 0.12 * b; break; }
+    case "shock": { const k = ease(t / 0.18); p.aR = [-0.4 * k, -0.6 * k]; p.aL = [-0.4 * k, -0.6 * k]; p.eR = p.eL = -1.6 * k; p.lean[0] = -0.2 * k;
+      p.kR = 0.5 * k; p.lR = 0.25 * k; p.move = [0, -0.7 * k]; p.head[0] = -0.12 * k; break; }
+    case "sad": p.lean[0] = 0.2; p.head = [0.42, 0.02 * S(t * 0.5), 0]; p.aR = [0.05, 0.05]; p.aL = [0.05, 0.05]; p.eR = p.eL = -0.05; p.y = breathe * 0.5 - 0.06; p.kR = p.kL = 0.12; break;
+    case "cry": { const sob = S(t * 13) * 0.5 + 0.5; p.lean[0] = 0.2 + 0.04 * sob; p.head = [0.38 + 0.06 * sob, 0, 0]; p.aR = [-1.25, 0.32]; p.aL = [-1.25, 0.32]; p.eR = p.eL = -1.95;
+      p.y = -0.04 * sob; p.kR = p.kL = 0.15; break; }
+    case "angry": { const st = S(t * 8 + ph); p.lR = -Math.max(0, st) * 0.45; p.kR = Math.max(0, st) * 0.8; p.jump = Math.abs(st) * 0.05;
+      p.aR = [0.15, 0.28]; p.aL = [0.15, 0.28]; p.eR = p.eL = -0.75; p.lean[0] = 0.14; p.head[0] = 0.12 + 0.04 * S(t * 16); break; }
+    case "cheer": { const b = Math.abs(S(t * 5.5 + ph)); p.aR = [-0.3, -2.55 + 0.15 * S(t * 11)]; p.aL = [-0.3, -2.55 + 0.15 * S(t * 11 + 1)]; p.eR = p.eL = -0.25;
+      p.jump = b * 0.7; p.kR = p.kL = (1 - b) * 0.55; p.y = -(1 - b) * 0.25; p.head[0] = -0.2; break; }
+    case "dance": { const b = S(t * 6 + ph); p.hipZ = 0.12 * b; p.lean[1] = -0.1 * b; p.aR = [-1.0 + 0.6 * b, -0.9]; p.aL = [-1.0 - 0.6 * b, -0.9]; p.eR = p.eL = -1.2;
+      p.kR = p.kL = 0.3 + 0.25 * Math.abs(b); p.y = -0.15 * Math.abs(b); p.rotY = 0.3 * S(t * 3); p.head[2] = 0.1 * b; break; }
+    case "think": p.aR = [-1.05, 0.55]; p.eR = -2.35; p.aL = [-0.55, 0.55]; p.eL = -1.5; p.head = [-0.12, 0.22, 0.1]; p.torsoY = 0.06; break;
+    case "whisper": p.lean = [0.12, -0.08]; p.aR = [-1.15, 0.35]; p.eR = -1.9; p.head = [0.08, -0.25, -0.1]; break;
+    case "sit": p.lR = -PI / 2; p.lL = -PI / 2; p.kR = p.kL = PI / 2; p.y = -1.0; p.aR = [-0.55, 0.12]; p.aL = [-0.55, 0.12]; p.eR = p.eL = -0.7; p.lean[0] = 0.05; break;
+    case "cross_arms": p.aR = [-0.55, -0.15]; p.aL = [-0.55, -0.15]; p.eR = p.eL = -1.85; p.head[0] = -0.12; p.lean[0] = -0.06; p.kR = 0.2; p.hipZ = 0.05; break;
+    case "facepalm": p.aR = [-1.25, 0.45]; p.eR = -2.25; p.head[0] = 0.35; p.lean[0] = 0.14; break;
+    case "shrug": { const k = ease(t / 0.22) * (0.75 + 0.25 * C(Math.min(t, 1.4) * 4)); p.aR = [-0.35 * k, -0.45 * k]; p.aL = [-0.35 * k, -0.45 * k];
+      p.eR = p.eL = -1.5 * k; p.head[2] = 0.16 * k; p.y = 0.08 * k; break; }
+    case "fall": { const k = ease(t / 0.55); p.rotX = -PI / 2 * k * k; p.aR = [-2.4 * k, -0.6]; p.aL = [-2.4 * k, -0.6]; p.eR = p.eL = -0.4; p.kR = p.kL = 0.5 * k; break; }
+    case "float": p.jump = 0.6 + Math.min(t, 4) * 0.6 + 0.15 * S(t * 2); p.aR = [0, -1.1]; p.aL = [0, -1.1]; p.eR = p.eL = -0.3; p.kR = p.kL = 0.5; p.head[0] = -0.2; break;
+    case "bow": { const k = ease(t / 0.45); p.lean[0] = 0.85 * k; p.aR = [0.15, 0.05]; p.aL = [0.15, 0.05]; p.head[0] = 0.15 * k; p.kR = p.kL = 0.12 * k; break; }
+    case "kneel": p.lR = 0; p.kR = PI / 2; p.lL = -PI / 2; p.kL = PI / 2; p.y = -1.0; p.head[0] = 0.32; p.lean[0] = 0.12; p.aR = [-0.2, 0.1]; p.eR = -0.6; break;
+    case "jump": { const c = (t * 1.1 + ph) % 1, air = c > 0.25 && c < 0.8 ? S((c - 0.25) / 0.55 * PI) : 0, crouch = c <= 0.25 ? S(c / 0.25 * PI) : c >= 0.8 ? S((c - 0.8) / 0.2 * PI) : 0;
+      p.jump = air * 1.8; p.y = -crouch * 0.45; p.kR = p.kL = crouch * 1.1 + air * 0.4; p.lR = p.lL = -crouch * 0.5 - air * 0.2;
+      p.aR = [-0.3 - air * 1.9, -0.3]; p.aL = [-0.3 - air * 1.9, -0.3]; p.eR = p.eL = -0.3; p.lean[0] = crouch * 0.25; break; }
+    case "stare": p.head = [0, 0, 0]; p.aR = [0, 0.06]; p.aL = [0, 0.06]; p.y = 0; p.hipZ = 0; p.kR = p.kL = 0.04; break;
+    case "hide": p.lean[0] = 0.4; p.aR = [-2.3, 0.5]; p.aL = [-2.3, 0.5]; p.eR = p.eL = -1.6; p.y = -0.75; p.kR = p.kL = 1.0; p.lR = p.lL = -0.5; p.head[0] = 0.3; break;
+    default: p.aR[0] = 0.04 * S(t * 1.2 + ph); p.aL[0] = -0.04 * S(t * 1.2 + ph);
   }
   return p;
 }
 
 export function applyPose(av, p) {
-  const sgnR = -1, sgnL = 1;
-  av.armR.rotation.set(p.aR[0], 0, p.aR[1] * sgnR);
-  av.armL.rotation.set(p.aL[0], 0, p.aL[1] * sgnL);
+  av.armR.rotation.set(p.aR[0], 0, -p.aR[1]);
+  av.armL.rotation.set(p.aL[0], 0, p.aL[1]);
+  av.armR.elbow.rotation.x = p.eR; av.armL.elbow.rotation.x = p.eL;
   av.legR.rotation.x = p.lR; av.legL.rotation.x = p.lL;
-  av.torso.rotation.set(p.lean[0], 0, p.lean[1]);
+  av.legR.knee.rotation.x = p.kR; av.legL.knee.rotation.x = p.kL;
+  av.torso.rotation.set(p.lean[0], p.torsoY || 0, p.lean[1]);
   av.head.rotation.set(p.head[0], p.head[1], p.head[2]);
   av.body.position.y = p.y + p.jump;
-  av.body.rotation.x = p.rotX;
+  av.body.rotation.set(p.rotX, 0, p.hipZ || 0);
+  if (av.cape) av.cape.rotation.x = -(p.swing || 0) * 0.6;
 }
 
 export function setFace(av, mood, blink, mouthOpen) {
