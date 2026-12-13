@@ -1,6 +1,45 @@
-# pen and paper
+<p align="center">
+  <img src="docs/assets/logo.svg" width="112" alt="pen and paper logo">
+</p>
 
-**A Claude Code skill that turns a one-line story idea into a finished vertical video (1080×1920 MP4) for free, while Claude writes only a ~1–2k-token story file.**
+<h1 align="center">pen and paper</h1>
+
+<p align="center"><b>One sentence in. A finished film out.</b><br>
+A Claude Code skill that turns a one-line story idea into a narrated, captioned 3D vertical reel.<br>
+Claude writes ~1.5k tokens of story. Free local code does everything else.</p>
+
+<p align="center">
+  <a href="https://ruyamb.github.io/pen-and-paper/"><b>Website</b></a> ·
+  <a href="https://github.com/ruyamB/pen-and-paper/releases/download/v1.0/brag.mp4"><b>Demo video</b></a> ·
+  <a href="https://github.com/ruyamB/pen-and-paper/releases/tag/v1.0">Sample reels</a> ·
+  <a href="#install">Install</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/ruyamB/pen-and-paper/releases/download/v1.0/brag.mp4"><img src="docs/assets/brag.jpg" width="760" alt="Watch the 60-second demo"></a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/reels/rahul-2000.jpg" width="150" alt="comedy">
+  <img src="docs/assets/reels/grandpa-watch.jpg" width="150" alt="sad">
+  <img src="docs/assets/reels/extra-door.jpg" width="150" alt="horror">
+  <img src="docs/assets/reels/no-pocket-pal.jpg" width="150" alt="in this town">
+  <img src="docs/assets/reels/no-pocket-pal-hi.jpg" width="150" alt="Hindi">
+</p>
+<p align="center"><sub>Comedy · Sad · Horror · "In this town…" · Hindi (Gnani). Every one was made from a single prompt, for $0.</sub></p>
+
+---
+
+## At a glance
+
+| | |
+|---|---|
+| **You type** | `/pen-and-paper grandpa's watch stopped at 4:10` |
+| **Claude writes** | one small `story.json` (~1–2k tokens): who says what, where, in which shot |
+| **Local code does** | voices, 3D scenes, lighting, body physics, framing, cuts, captions, sound, loudness, QC |
+| **Claude reads back** | six `PASS` lines. Never a frame, never the pipeline code |
+| **You get** | a 1080×1920 MP4, ready for Reels, Shorts or TikTok |
+| **It costs** | $0 in compute (Kokoro voices and the three.js render run on your machine) and ~4.2k output tokens per reel, measured |
 
 ```
 /pen-and-paper in this town everyone has a pocket pal except me…
@@ -261,6 +300,7 @@ renderer/
   sets.js avatar.js fx.js catalog.json
 examples/             sample stories (incl. Hindi)
 AGENTS.md, .mcp.json  Graphify knowledge-graph setup for coding agents
+docs/                 landing page (GitHub Pages), logo, reel stills
 ```
 
 ## Licence notes
