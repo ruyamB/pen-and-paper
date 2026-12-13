@@ -53,14 +53,19 @@ def _pitch(audio, p):
 
 def synth_line(text, ch, cache):
     voice, speed, pitch = ch["voice"], ch.get("speed", 1.0), ch.get("pitch", 1.0)
-    key = h(text, voice, speed, pitch)
+    engine = ch.get("_engine", "kokoro")
+    key = h(text, voice, speed, pitch) if engine == "kokoro" else \
+        h(text, engine, ch.get("_lang"), ch.get("_id"), ch.get("gnani_voice"), ch.get("clone"), speed, pitch)
     wav, meta = cache / f"{key}.wav", cache / f"{key}.json"
     if wav.exists() and meta.exists():
         a, _ = sf.read(wav, dtype="float32")
         return a, load_json(meta)
 
     parts, words, off = [], [], 0.0
-    for r in _pipe(voice)(text, voice=voice, speed=speed):
+    if engine == "gnani":  # Indian languages / cloned voices; no word timestamps, so timing is spread by length
+        import gnani
+        parts.append(gnani.synth(text, ch["_id"], ch, ch.get("_lang", "en-IN"), SR, cache))
+    for r in (_pipe(voice)(text, voice=voice, speed=speed) if engine == "kokoro" else []):
         if r.audio is None:
             continue
         a = r.audio.cpu().numpy() if hasattr(r.audio, "cpu") else np.asarray(r.audio)

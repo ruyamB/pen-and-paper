@@ -34,7 +34,8 @@ Token rules:
  ]}
 ```
 Top level: `genre` (required): comedy, in_this_town, motivational, drama, mystery, slice_of_life, wes, sad, romance, horror, thriller. It sets the pacing, look, captions and voice speed. Optional overrides: `look`, `pacing` (hype standard slow dread), `captions` (punchy clean whisper).
-Required: `hook` (the question shot 1 opens), `payoff` (the shot number that answers it, final 30%). Optional: `plants` (each plant must come before its payoff), `device`.
+Required: `hook` (the question shot 1 opens), `payoff` (the shot number that answers it, final 30%). Optional: `plants` (each plant must come before its payoff), `device`, `idea` (the user's one-line idea, verbatim: it trains the writer model).
+Indian languages: set `"language"` to hi-IN, bn-IN, ta-IN, te-IN, kn-IN, ml-IN, mr-IN, pa-IN, gu-IN or hi-en, and write the lines in that language (Gnani voices; needs GNANI_API_KEY). A character with `"clone": "<5-30 s wav>"` in characters.json speaks in that cloned voice (only with the speaker's consent).
 
 Shots: `who` + `line` (max 16 words; shot 1 max 11 words and under 3 s). `set`, `time` and `cast` carry over when you leave them out.
 `cast`: up to 4 named characters plus optionally `crowd`, as `id:action@place!mood`. A speaker's mouth moves by itself. `shot`: a size plus an optional angle. `on`: who to frame. `look`: changes the look for that shot. `fx`: list. `sfx`: a sound plus a white flash.

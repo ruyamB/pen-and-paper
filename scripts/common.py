@@ -4,6 +4,12 @@ import json
 import os
 import subprocess
 import sys
+
+for _s in (sys.stdout, sys.stderr):  # Windows consoles default to cp1252; Indic titles need UTF-8
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent

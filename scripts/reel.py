@@ -36,6 +36,11 @@ def validate(story, cast, path):
             if c not in cast:
                 errs.append(f"shot {i}: chars '{c}' not in characters.json")
     genres = load_json(SKILL_DIR / "genres.json")
+    lang = story.get("language", "en")
+    if lang != "en":
+        from gnani import LANGS
+        if lang not in LANGS:
+            errs.append(f"language must be en or one of: {', '.join(LANGS)} (Gnani has no Odia voice yet)")
     if story.get("genre") not in genres:
         errs.append(f"genre must be one of: {', '.join(genres)}")
     if mode == "3d" and shots:
@@ -45,6 +50,8 @@ def validate(story, cast, path):
         from storycheck import lint, structure
         errs += structure(story) + lint(story)
     if errs:
+        from dataset import record_rejected
+        record_rejected(story, story.get("slug") or path.stem, errs)
         die(f"{path.name}: " + "; ".join(errs[:10]))
     story.setdefault("slug", re.sub(r"[^a-z0-9-]+", "-", path.stem.lower()).strip("-"))
 
@@ -67,11 +74,19 @@ def build(path, draft):
 
     genre = load_json(SKILL_DIR / "genres.json")[story["genre"]]
     cfg["caption"] = cfg["captions"][story.get("captions") or genre["captions"]]
-    voiced = {k: {**v, "speed": round(v.get("speed", 1.0) * genre["speed"], 3)} for k, v in cast.items()}
+    lang = story.get("language", "en")
+    engine = "gnani" if (lang != "en" or cfg.get("voice_engine") == "gnani" or story.get("voice_engine") == "gnani") else "kokoro"
+    voiced = {k: {**v, "speed": round(v.get("speed", 1.0) * genre["speed"], 3), "_id": k, "_engine": engine,
+                  "_lang": "en-IN" if lang == "en" else lang} for k, v in cast.items()}
+    if lang != "en":  # Latin caption fonts have no Indic glyphs
+        cfg["caption"] = {**cfg["caption"], "font": cfg.get("indic_font", "Nirmala UI"), "uppercase": False}
     timeline = build_voice(story, voiced, cfg, wd, b)
     hook_s = timeline[0]["dur"] - cfg["line_gap"]
     if hook_s > 3.3:
-        die(f"{path.name}: shot 1 hook takes {hook_s:.1f}s to say (max 3.3s), shorten it")
+        from dataset import record_rejected
+        msg = f"shot 1 hook takes {hook_s:.1f}s to say (max 3.3s), shorten it"
+        record_rejected(story, story["slug"], [msg])
+        die(f"{path.name}: {msg}")
     size = None
     if cfg.get("visuals", "3d") == "3d":
         from scene3d import render3d
@@ -85,6 +100,9 @@ def build(path, draft):
                if any(str(f).startswith(("timeskip", "darken")) for f in s.get("fx", []))]  # intentional black cards
     ok, lines = qc(out, res["total"], cfg, vis, n_words, res["captions"], size, allowed)
 
+    if ok and not draft:
+        from dataset import record_passed
+        record_passed(story, story["slug"], lines)
     save_json(b / "manifest.json", {"story": str(path), "timeline": timeline, "report": rep,
                                     "visuals": [{k: str(v) if v else None for k, v in x.items()} for x in vis or []]})
     log(f"== {story['title']} -> {out}")
@@ -128,6 +146,10 @@ def doctor():
         warn("no music in assets/music (videos will have voice + sfx only)")
     if not any((SKILL_DIR / "assets" / "sfx").glob("*.*")):
         warn("no sfx in assets/sfx; run: python reel.py init-sfx")
+    if not os.environ.get("GNANI_API_KEY"):
+        log("INFO GNANI_API_KEY not set: English (Kokoro) only; Indian languages and cloned voices need it")
+    if not os.environ.get("ADAPTION_API_KEY"):
+        log("INFO ADAPTION_API_KEY not set: writer-model training (teach.py) disabled")
     if probs:
         for p in probs:
             log(f"PROBLEM {p}")

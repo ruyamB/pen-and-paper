@@ -3,3 +3,4 @@ misaki[en]
 soundfile
 numpy
 fal-client
+adaption>=0.16  # optional: writer-model training (teach.py)

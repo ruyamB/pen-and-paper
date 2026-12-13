@@ -10,11 +10,12 @@
         │
         ▼
   reel.py build              ← fixed local pipeline that costs no tokens
-  ├─ Kokoro TTS (local voices + word timestamps)
+  ├─ voices: Kokoro (local, English) or Gnani (10 Indian languages, cloned voices)
   ├─ three.js 3D scenes rendered in headless Chrome
   ├─ automatic beat cuts, camera looks, color grade
   ├─ karaoke captions, SFX, ducked music, −14 LUFS
-  └─ text-only QC: PASS / FAIL lines
+  ├─ text-only QC: PASS / FAIL lines
+  └─ learning loop: every rejected→fixed story becomes Adaption training data
         │
         ▼
   out/<slug>.mp4
@@ -71,6 +72,57 @@ Reply  path + caption + hashtags
 
 ---
 
+## 🏆 HackOdisha 6.0 sponsor integrations
+
+### Gnani: the same story in 10 Indian languages, or in your own voice
+
+Short-form story reels in India are watched in Hindi, Tamil, Telugu, Bengali and more, but every free local TTS model speaks only English. [`scripts/gnani.py`](scripts/gnani.py) adds **Gnani's Vachana TTS** as a second voice engine.
+
+- **One field changes the language.** Add `"language": "hi-IN"` (or `bn-IN`, `ta-IN`, `te-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `pa-IN`, `gu-IN`, `hi-en` Hinglish) and write the lines in that language. Everything else in the story file stays the same: sets, cast, cuts, effects.
+- **Each character keeps its own voice.** The cast's Kokoro voices map onto distinct Gnani voices (`timbre-v3.0`, where all 34 voices speak all 10 languages), so the kid, the narrator and the uncle still sound different in Hindi.
+- **Voice cloning.** Add `"clone": "me.wav"` (5–30 s) to a character and it speaks in that voice, through Gnani's voice-clone embeddings, which are cached so each sample is uploaded once. Only clone voices with the speaker's consent.
+- **Indic captions just work.** Captions switch to an Indic font (Nirmala UI). Gnani returns no word timestamps, so word timing is spread by word length, and the karaoke highlight stays in sync line by line.
+- **Low token cost carries over.** Claude writes the Hindi lines directly in the same small JSON. There's no translation step and no extra code.
+
+Example: [`examples/no-pocket-pal-hi.json`](examples/no-pocket-pal-hi.json), the pocket-pal reel in Hindi. Gnani has no Odia voice yet, and the validator says so plainly instead of failing silently.
+
+### Adaption: a writer model that learns from our own quality checks
+
+pen and paper already has a strict story checker: hook under 3 s, a payoff, a plant for every payoff, no AI clichés. Each time it rejects a story, Claude fixes it. **That fix is free, labelled training data**, and [`scripts/dataset.py`](scripts/dataset.py) keeps it.
+
+```
+Claude drafts story ──► checker: ERROR shot 2: cliché 'little did he know'
+                          │                       └─ saved as REJECTED
+Claude fixes one line ──► every check PASSes, video builds
+                          └─ saved as CHOSEN  ──►  pairs.jsonl  (preference / DPO)
+                                               └─► sft.jsonl    (idea → good story)
+```
+
+[`scripts/teach.py`](scripts/teach.py) sends that data to **Adaption AutoScientist**:
+
+```bash
+python scripts/teach.py stats       # examples and rejected→fixed pairs collected so far
+python scripts/teach.py train       # upload + fine-tune (default Qwen/Qwen3.5-4B)
+python scripts/teach.py status      # best win rate so far
+python scripts/teach.py download    # best checkpoint .tgz, your weights
+python scripts/teach.py write "a cat runs for mayor" --genre comedy   # draft with the tuned model
+```
+
+- We have tens of perfect stories, not thousands, so `train` asks Adaption to **augment** up to the 1,000-row minimum from our examples.
+- **This closes the token loop.** Once the model is tuned, `teach.py write` drafts the story with **zero Claude tokens**. Claude, or anyone, only fixes whatever the checker still rejects, and those fixes go back into the next training run. The system keeps learning the house style: hooks, payoffs, no slop.
+- Every story that builds and passes every check is recorded automatically (drafts don't count). Nothing extra has to be done to collect data.
+
+### Graphify: the low-token rule applies to coding agents too
+
+Making a video already costs few tokens because Claude never reads the pipeline code. Changing the pipeline shouldn't mean an agent reading 30 files either.
+
+- [`.mcp.json`](.mcp.json) connects Graphify's hosted MCP server for everyone who opens the repo.
+- [`AGENTS.md`](AGENTS.md) tells coding agents to ask the knowledge graph before opening files: `query_graph` for "how do beat cuts pick a camera variant?", `graphify_impact` before any edit, and `graphify_callers` for what depends on `catalog.json`. It also gives a map of the pipeline, plus the rule that a new set or effect must touch the catalogue, its implementation and `SKILL.md` together.
+
+Setup: sign in at app.graphify.com → Repositories → add this repo → turn on Indexing. Then run `/mcp` in Claude Code and authenticate `graphify`.
+
+---
+
 ## Storytelling rules built in
 
 The pipeline also enforces craft, so cheap videos aren't lazy ones.
@@ -105,6 +157,8 @@ cd renderer && npm install && cd ..
 python scripts/reel.py init-sfx      # generates the basic sound effects
 python scripts/reel.py doctor        # checks everything
 ```
+
+Optional keys: `GNANI_API_KEY` for Indian languages and cloned voices; `ADAPTION_API_KEY` for training the writer model.
 
 Optional: put royalty-free music in `assets/music/`. One track is picked per video and ducked under the voice.
 
@@ -161,6 +215,9 @@ scripts/
   reel.py             entry point: doctor | cast | catalog | init-sfx | stills | build
   storycheck.py       hook/payoff/plant structure + anti-slop lint
   tts.py              Kokoro synthesis, word timestamps, cache
+  gnani.py            Gnani Vachana TTS: Indian languages, voice cloning
+  dataset.py          learning loop: rejected→fixed pairs, passing stories
+  teach.py            Adaption: export, fine-tune, status, download, write
   scene3d.py          validates shots, writes scene.json, runs the renderer
   assemble.py         ffmpeg: captions (ASS karaoke), SFX, music ducking, loudness
   qc.py               text-only output checks
@@ -170,7 +227,8 @@ renderer/
   scene.js            shot player, beat cuts, camera logic
   look.js             lighting looks + post-processing shader
   sets.js avatar.js fx.js catalog.json
-examples/             sample stories
+examples/             sample stories (incl. Hindi)
+AGENTS.md, .mcp.json  Graphify knowledge-graph setup for coding agents
 ```
 
 ## Licence notes
