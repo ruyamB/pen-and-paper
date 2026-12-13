@@ -108,6 +108,7 @@ python scripts/teach.py download    # best checkpoint .tgz, your weights
 python scripts/teach.py write "a cat runs for mayor" --genre comedy   # draft with the tuned model
 ```
 
+- **Live run:** AutoScientist run `cd1ac5c3-833c-46fa-94f2-5d8dc1f6b756` (Qwen/Qwen3.5-4B, 8 hand-checked stories, augmented to 1,000 rows) was started during HackOdisha 6.0 and is still training.
 - We have tens of perfect stories, not thousands, so `train` asks Adaption to **augment** up to the 1,000-row minimum from our examples.
 - **This closes the token loop.** Once the model is tuned, `teach.py write` drafts the story with **zero Claude tokens**. Claude, or anyone, only fixes whatever the checker still rejects, and those fixes go back into the next training run. The system keeps learning the house style: hooks, payoffs, no slop.
 - Every story that builds and passes every check is recorded automatically (drafts don't count). Nothing extra has to be done to collect data.

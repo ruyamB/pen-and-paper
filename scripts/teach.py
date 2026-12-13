@@ -89,8 +89,8 @@ def train(model):
     ds = c.datasets.upload_file(str(path), name="pen-and-paper-stories", processing_mode="raw",
                                 column_mapping={"prompt": "prompt", "completion": "completion"})
     c.datasets.wait_for_completion(ds.dataset_id)
-    kw = {"dataset_id": ds.dataset_id, "training_method": "instruction",
-          "column_mapping": {"prompt": "prompt", "completion": "completion"}}
+    # raw upload already canonicalised the columns to prompt/completion; AutoScientist infers the rest
+    kw = {"dataset_id": ds.dataset_id, "training_method": "instruction"}
     if model:
         kw["model"] = model
     if n < MIN_ROWS:  # we have tens of perfect stories, not thousands: let Adaption synthesise similar ones
